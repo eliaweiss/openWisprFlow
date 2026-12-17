@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The least the dictation needs, matching Wispr Flow 2.9.1's own service config:
+     - flagInputMethodEditor: the input connection used to insert text (API 33);
+     - flagRetrieveInteractiveWindows + typeWindowsChanged: whether the on-screen keyboard is open,
+       to show the bubble;
+     - canRetrieveWindowContent: the focused field's window, and names on screen as spelling hints
+       (that last one can be turned off in the app);
+     - flagReportViewIds: as Wispr Flow.
+     No text-changed, selection or focus events: selection changes come from the input method.
+     isAccessibilityTool: declared as an accessibility tool, as Wispr Flow does. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewFocused|typeViewTextChanged|typeViewTextSelectionChanged|typeWindowStateChanged|typeWindowsChanged"
+    android:accessibilityEventTypes="typeWindowsChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagInputMethodEditor|flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:description="@string/service_description"
+    android:isAccessibilityTool="true"
     android:notificationTimeout="100" />

@@ -52,7 +52,7 @@ Android app
   BubbleController              floating control, gestures, waveform, status
   CaptureService                microphone foreground service
   SessionCoordinator            recording state, cancellation, target checks
-  GatewayClient                 transcription and cleanup calls (also summary and speech)
+  GatewayClient                 transcription and cleanup calls
   RemoteCall                    time limits per stage, retries, cancellation, user messages
   GatewayHttp                   the one OkHttp client: short-lived connection pool, request stages
   KeyStore                      API key, encrypted with an Android Keystore key
@@ -105,12 +105,11 @@ Manifest surface:
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-<!-- Only if the bubble uses TYPE_APPLICATION_OVERLAY. -->
-<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
+<!-- No SYSTEM_ALERT_WINDOW: the bubble and cards use TYPE_ACCESSIBILITY_OVERLAY. -->
 <service
     android:name=".DictationAccessibilityService"
-    android:exported="true"
+    android:exported="false"
+    android:isAccessibilityTool="true"
     android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
     <intent-filter>
         <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -131,14 +130,17 @@ Manifest surface:
 ```xml
 <accessibility-service
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewFocused|typeViewTextChanged|typeViewTextSelectionChanged|typeWindowStateChanged|typeWindowsChanged"
+    android:accessibilityEventTypes="typeWindowsChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagInputMethodEditor|flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
+    android:isAccessibilityTool="true"
     android:notificationTimeout="100" />
 ```
 
 The user turns the service on in Android Settings. `BIND_ACCESSIBILITY_SERVICE` protects the binding. Microphone permission is requested from an activity. References: [AccessibilityServiceInfo](https://developer.android.com/reference/android/accessibilityservice/AccessibilityServiceInfo), [microphone foreground services](https://developer.android.com/develop/background-work/services/fgs/service-types).
+
+This is the least the dictation needs, and it matches the service config of Wispr Flow 2.9.1 (event types `0x400000`, flags `0x8050`, `canRetrieveWindowContent`, `isAccessibilityTool`). The service does not subscribe to text-changed, selection or focus events, the pattern banking apps associate with keyloggers: the cursor comes from the accessibility input method, and the keyboard's visibility from window changes. Anything that does not need the service (read aloud, summaries) lives in the separate openWisprReader app, so the service exists only for dictation.
 
 ### Editor session
 
@@ -637,6 +639,8 @@ End of speech to insertion, p50 and p95
 ```
 
 ### Read aloud and summaries
+
+Moved to the separate **openWisprReader** app (sibling folder `../openWisprReader`), which has no accessibility service: "Read aloud" and "Summarize" in the selection menu and the share sheet, plus Quick Settings tiles for the clipboard. The design below is kept for reference; the accessibility-button shortcuts it mentions are gone.
 
 Text on screen can be read aloud with `google/gemini-3.8-flash-lite-tts`, through AI Gateway's REST speech endpoint (`POST /v4/ai/speech-model`, the model in an `ai-model-id` header, `{text, voice, outputFormat: "wav"}` in the body, base64 WAV in the reply, voice `Kore`).
 
